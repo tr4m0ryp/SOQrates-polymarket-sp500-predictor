@@ -170,40 +170,48 @@ Each line is one day's predicted probability that the open is UP, from
 midnight to 9:29. Green days opened up, red days opened down. The closer to
 9:30, the more the lines split toward the right answer.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/research/figures/readme/accuracy-dark.png">
-  <img alt="Out-of-sample accuracy by prediction time" src="docs/research/figures/readme/accuracy-light.png" width="90%">
-</picture>
+Everything below was fitted on the first 100 days (2025-09-09 to 2026-02-11)
+and scored on two sets of days it was not fitted on. The model structure was
+chosen with the first set in view and fixed on 2026-07-14, so the second set
+is the cleaner test.
 
-<details>
-<summary>The exact numbers</summary>
+| Prediction time (ET) | Test half, 2026-02-12 to 07-13 | 95% CI | Later days, 2026-07-14 to 11-25 | 95% CI |
+|---|---|---|---|---|
+| 00:00 | 77/100 (77.0%) | 67.8-84.2% | 70/95 (73.7%) | 64.0-81.5% |
+| 04:00 | 79/100 (79.0%) | 70.0-85.8% | 77/95 (81.1%) | 72.0-87.7% |
+| 07:00 | 89/100 (89.0%) | 81.4-93.7% | 78/95 (82.1%) | 73.2-88.5% |
+| 09:00 | 92/100 (92.0%) | 85.0-95.9% | 86/95 (90.5%) | 83.0-94.9% |
 
-| Prediction time (ET) | Accuracy | 95% CI | Sample |
-|---|---|---|---|
-| 00:00 | 72.5% | 65.9-78.2% | 145/200 days |
-| 04:00 | 77.0% | 70.7-82.3% | 154/200 days |
-| 07:00 | 85% | 78.3-88.4% | 200 days |
-| 09:00 | 90% | 83.9-92.6% | 200 days |
-| 09:29 | ~94% | 74.2-99.0% | 18 days, minute-level |
-| Ceiling with perfect 9:30 futures data | 96.3% | 89.7-98.7% | 81 unseen days |
+The plain sign of the futures gets almost the same calls right: 76, 79, 89 and
+92 of the 100 test days, and 73, 75, 78 and 86 of the 95 later days. The
+model's gain is in its probabilities, and only before 05:00 (see
+[below](#is-the-crowd-simply-wrong)).
 
-</details>
+Two older measurements used other samples: about 94% at 09:29 on 18 days
+(95% CI 74.2-99.0%), and a ceiling of 96.3% with perfect 9:30 futures data on
+81 days.
 
-The dashed line matters: even perfect futures data tops out at 96.3%. The rest is
+**Correction.** An earlier version of this page called 72.5% at midnight
+(145 of 200 days) out-of-sample. That was wrong: 100 of those 200 days were
+used for fitting. The same holds for the old 04:00, 07:00 and 09:00 rows.
+
+The ceiling matters: even perfect futures data tops out at 96.3%. The rest is
 decided inside the opening auction, which futures cannot see.
 
 ### Midnight calls, and knowing when to stand down
 
 <p align="center"><img src="docs/research/plots/spx_open_predictor_0000_200d.png" width="95%"></p>
 
-At midnight the model calls 145 of 200 days right (72.5%). Many of the wrong
-calls (red) start close to 50/50: the model itself was not sure.
+The charts here show all 200 days, including the 100 used for fitting, so they
+illustrate the model and do not test it. An earlier model version got 145 of
+these 200 midnight calls right (72.5%). Many of the wrong calls (red) start
+close to 50/50: the model itself was not sure.
 
 <p align="center"><img src="docs/research/plots/spx_open_predictor_0000_confident.png" width="95%"></p>
 
-So the rule is simple: **no bet on coin-toss days**. Skip the 88 days where
-midnight confidence is below 65%, and 92 of the remaining 112 calls are right:
-**82.1%**. By 04:00 the plain accuracy is already 77.0%:
+So the rule is simple: **no bet on coin-toss days**. On the 100 test days,
+27 had a midnight confidence below 65%. Of the other 73 calls, 59 were right:
+**80.8%** (95% CI 70.3-88.2%). On the 95 later days it was 57 of 66 (86.4%).
 
 <p align="center"><img src="docs/research/plots/spx_open_predictor_0400_200d.png" width="95%"></p>
 
@@ -218,13 +226,17 @@ lowest bins, 34 of 34 in the two highest.
 
 ### Is the crowd simply wrong?
 
-No, and this is the honest part. On matched test days the crowd is about as
-accurate as the model on raw direction (77.1% against 77.0% at midnight) and
-better calibrated from 04:00 on. The edge is narrower than "we predict
-better":
+No, and this is the honest part. On the 96 test days with a midnight quote the
+crowd calls 74 right and the model 73. The Brier scores (lower is better) are
+0.178 and 0.171, a difference that can be chance. From 04:00 on the two are
+also level. The edge is narrower than "we predict better":
 
-- The crowd treats the futures gap as certain. That assumption alone scores a
-  Brier of 0.2400 at midnight against the model's 0.1660 (lower is better).
+- A sign rule that treats the futures gap as certain scores 0.240 at midnight
+  against the model's 0.166 (100 test days). That is a weak opponent. A normal
+  curve on the raw gap, fitted on the same first half, scores 0.181.
+- Against that curve the model is better from 00:00 to 04:00 (mean Brier
+  difference -0.009 on the test days, 95% CI -0.019 to -0.001, and -0.013 on
+  the later days, -0.022 to -0.002). From 05:00 to 09:00 it is not better.
 - On all six days where SPY and SPX opened on opposite sides of the prior
   close, the crowd held the losing side at 94-99 cents.
 - So the strategy only trades when the model is confident **and** the quoted
